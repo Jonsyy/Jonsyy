@@ -1,6 +1,5 @@
 import subprocess
 import datetime
-import sys
 import os
 
 class GitAutomation:
@@ -26,30 +25,52 @@ class GitAutomation:
             print("⚠️ Git репозиторий табылмады. Жаңа репозиторий жасалуда...")
             self.run_git_command("git init")
 
-    def commit_changes(self, message):
+    def commit_changes(self, message, remote_url=None):
         """Өзгерістерді commit және push жасау"""
         self.ensure_repo()
 
+        # Git конфигурациясын тексеру
+        code, name, _ = self.run_git_command("git config user.name")
+        code2, email, _ = self.run_git_command("git config user.email")
+        if not name or not email:
+            print("❌ Git конфигурациясы жоқ. Орнату керек:")
+            print('   git config --global user.name "Атың"')
+            print('   git config --global user.email "email@мысал.com"')
+            return
+
+        # Өзгерістер бар-жоғын тексеру
+        code, status, _ = self.run_git_command("git status --porcelain")
+        if not status:
+            print("ℹ️ Commit жасайтын өзгеріс жоқ.")
+            return
+
         # Файлдарды қосу
-        code, out, err = self.run_git_command("git add .")
+        code, _, err = self.run_git_command("git add .")
         if code != 0:
             print(f"❌ git add қатесі: {err}")
             return
 
         # Commit жасау
-        code, out, err = self.run_git_command(f'git commit -m "{message}"')
+        code, _, err = self.run_git_command(f'git commit -m "{message}"')
         if code != 0:
             print(f"❌ git commit қатесі: {err}")
             return
         else:
             print(f"✅ Commit жасалды: {message}")
 
+        # Remote тексеру
+        code, out, _ = self.run_git_command("git remote -v")
+        if "origin" not in out and remote_url:
+            self.run_git_command(f"git remote add origin {remote_url}")
+            self.run_git_command("git branch -M main")
+            print("🔗 Remote origin қосылды.")
+
         # Push жасау
-        code, out, err = self.run_git_command("git push")
+        code, _, err = self.run_git_command("git push -u origin main")
         if code != 0:
             print(f"❌ git push қатесі: {err}")
         else:
-            print("🚀 Өзгерістер қашықтағы репозиторийге жіберілді!")
+            print("🚀 Өзгерістер GitHub-қа жіберілді!")
 
 # -------------------------------
 # Мысал қолдану
@@ -60,7 +81,9 @@ if __name__ == "__main__":
     # Commit хабарламасы (уақытпен бірге)
     message = f"Автоматты commit: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
 
-    git.commit_changes(message)
+    # GitHub репозиторий URL-ін енгіз
+    remote_url = "https://github.com/username/myrepo.git"
 
-    # Веб-сайтқа шығару орнына біз жай ғана экранға шығарамыз
+    git.commit_changes(message, remote_url)
+
     print(f"🌐 Commit хабарламасы: {message}")
